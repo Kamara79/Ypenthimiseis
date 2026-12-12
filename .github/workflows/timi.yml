@@ -32,6 +32,9 @@ jobs:
           mkdir out
           python3 scripts/build_prices.py snapshot.json out/prices.json prev.json
           ls -la out
+      - name: Φρέσκες τιμές Χαλκιαδάκη (για τα προϊόντα που ξέρουμε με σιγουριά)
+        continue-on-error: true
+        run: python3 scripts/halkiadakis_live.py out/prices.json scripts/halkiadakis_live.json
       - name: Ανέβασμα στο branch timi
         run: |
           cd out
