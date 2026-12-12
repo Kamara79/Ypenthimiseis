@@ -8,17 +8,18 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Αναζήτηση στον Χαλκιαδάκη
+      - name: Προϊόντα συχνών στο sitemap και σελίδα προϊόντος
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          for u in "https://xalkiadakis.gr/search?q=%CE%B3%CE%AC%CE%BB%CE%B1+%CE%B4%CE%B5%CE%BB%CF%84%CE%B1" "https://xalkiadakis.gr/search?term=%CE%B4%CE%B5%CE%BB%CF%84%CE%B1" "https://xalkiadakis.gr/products?search=%CE%B4%CE%B5%CE%BB%CF%84%CE%B1"; do
-            echo "=== $u"
-            curl -sL -m 30 -A "$UA" -o x.html -w "code=%{http_code} size=%{size_download}\n" "$u"
-            python3 - <<'PY'
+          curl -sL -m 60 -A "$UA" https://xalkiadakis.gr/sitemap.xml | grep -o 'https://xalkiadakis.gr/product/[^<]*' > prod.txt
+          wc -l prod.txt
+          for k in nounou delta fitness olympos green-cola babycare dimello karamolegkos lion mirand; do echo "-- $k"; grep -i -- "$k" prod.txt | head -8; done
+          u=$(grep -i nounou prod.txt | head -1)
+          echo "=== PAGE $u"
+          curl -sL -m 30 -A "$UA" "$u" -o p.html
+          python3 - <<'PY'
           import re
-          h=open('x.html',encoding='utf-8',errors='ignore').read()
-          t=re.findall(r'class="product-title"[^>]*title="([^"]+)"',h)
-          p=re.findall(r'<div class="price">\s*([0-9.,]+)',h)
-          print(len(t),t[:6],p[:6])
+          h=open('p.html',encoding='utf-8',errors='ignore').read()
+          for pat in [r'<h1[^>]*>(.*?)</h1>', r'"price"[^,}]{0,30}', r'class="price">\s*([0-9.,]+)', r'(barcode|ean|gtin)[^,}]{0,40}', r'<title>(.*?)</title>']:
+              print(pat, re.findall(pat,h,re.S|re.I)[:4])
           PY
-          done
