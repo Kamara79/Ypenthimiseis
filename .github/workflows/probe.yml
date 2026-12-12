@@ -8,18 +8,20 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Προϊόντα συχνών στο sitemap και σελίδα προϊόντος
+      - name: Σελίδα προϊόντος Χαλκιαδάκη
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          curl -sL -m 60 -A "$UA" https://xalkiadakis.gr/sitemap.xml | grep -o 'https://xalkiadakis.gr/product/[^<]*' > prod.txt
-          wc -l prod.txt
-          for k in nounou delta fitness olympos green-cola babycare dimello karamolegkos lion mirand; do echo "-- $k"; grep -i -- "$k" prod.txt | head -8; done
-          u=$(grep -i nounou prod.txt | head -1)
-          echo "=== PAGE $u"
-          curl -sL -m 30 -A "$UA" "$u" -o p.html
-          python3 - <<'PY'
+          for u in https://xalkiadakis.gr/product/green-cola-0-anapsiktiko-6-x-330-ml https://xalkiadakis.gr/product/nestle-lion-dimitriaka-karamela-sokolata-400-gr; do
+            echo "=== $u"
+            curl -sL -m 30 -A "$UA" "$u" -o p.html -w "code=%{http_code}\n"
+            python3 - <<'PY'
           import re
           h=open('p.html',encoding='utf-8',errors='ignore').read()
-          for pat in [r'<h1[^>]*>(.*?)</h1>', r'"price"[^,}]{0,30}', r'class="price">\s*([0-9.,]+)', r'(barcode|ean|gtin)[^,}]{0,40}', r'<title>(.*?)</title>']:
-              print(pat, re.findall(pat,h,re.S|re.I)[:4])
+          print(re.findall(r'<title>(.*?)</title>',h,re.S)[:1])
+          print(re.findall(r'<h1[^>]*>(.*?)</h1>',h,re.S)[:2])
+          print(re.findall(r'application/ld\+json[^>]*>(.*?)</script>',h,re.S)[:2])
+          for m in re.finditer(r'(sale-price|class="price"|old-price|offer-end|ews-|λήγει|έως)',h):
+              print(re.sub(r'\s+',' ',h[max(0,m.start()-80):m.start()+200])); 
+              break
           PY
+          done
