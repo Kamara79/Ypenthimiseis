@@ -8,22 +8,17 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Βαθύτερη δοκιμή
+      - name: Πεδία Lidl και Χαλκιαδάκη
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          echo "=== AB promotions: next data / api urls"
-          curl -sL -m 30 -A "$UA" https://www.ab.gr/promotions -o ab.html
-          grep -o '__NEXT_DATA__[^<]\{0,600\}' ab.html | head -c 800; echo
-          grep -oE 'https?://[a-zA-Z0-9./_-]*(graphql|api|search)[a-zA-Z0-9./_?=&%-]*' ab.html | sort -u | head -15
-          grep -oE '"(price|currentPrice|formattedValue)":[^,]{0,30}' ab.html | head -5
-          echo "=== AB sitemap via robots"
-          curl -sL -m 30 -A "$UA" https://www.ab.gr/robots.txt | grep -i sitemap | head
-          echo "=== Masoutis: main js / api urls"
-          curl -sL -m 30 -A "$UA" https://www.masoutis.gr/promotion -o m.html
-          grep -oE '(src|href)="[^"]*\.js"' m.html | head -8
-          grep -oE 'https?://[a-zA-Z0-9./_-]*(api|Api)[a-zA-Z0-9./_?=&%-]*' m.html | sort -u | head
-          curl -sL -m 30 -A "$UA" https://www.masoutis.gr/robots.txt | head -15
-          echo "=== Xalkiadakis filladio: prices sample"
-          curl -sL -m 30 -A "$UA" https://www.xalkiadakis.gr/filladio -o x.html
-          grep -oE '"(price|name|title)":"[^"]{0,60}"' x.html | head -8
-          grep -oE '<[a-z]+ [^>]*(price|τιμ)[^>]*>[^<]{0,40}' x.html | head -5
+          echo "=== LIDL"
+          curl -sL -m 30 -A "$UA" "https://www.lidl-hellas.gr/q/api/search?q=%CE%B3%CE%AC%CE%BB%CE%B1&assortment=GR&locale=el_GR&version=v2.0.0&fetchsize=2" | python3 -c "
+          import json,sys; d=json.load(sys.stdin); print(json.dumps(d['items'][0],ensure_ascii=False)[:1800])"
+          echo "=== LIDL numFound for empty/wildcard"
+          curl -sL -m 30 -A "$UA" "https://www.lidl-hellas.gr/q/api/search?q=*&assortment=GR&locale=el_GR&version=v2.0.0&fetchsize=1" | python3 -c "
+          import json,sys; d=json.load(sys.stdin); print(d.get('numFound'))"
+          echo "=== XAL sitemap sample"
+          curl -sL -m 30 -A "$UA" https://www.xalkiadakis.gr/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed -n '1p;200p;1000p;3000p'
+          echo "=== XAL filladio first product block"
+          curl -sL -m 30 -A "$UA" https://www.xalkiadakis.gr/filladio | python3 -c "
+          import sys,re; h=sys.stdin.read(); i=h.find('sale-price'); print(re.sub(r'\s+',' ',h[max(0,i-1500):i+600]))"
