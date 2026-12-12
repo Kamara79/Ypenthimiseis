@@ -8,8 +8,19 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Υποψήφιες σελίδες για τα ⭐
+      - name: Τιμές από σελίδες προϊόντων
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          curl -sL -m 60 -A "$UA" https://xalkiadakis.gr/sitemap.xml | grep -o 'https://xalkiadakis.gr/product/[^<]*' > prod.txt
-          for k in "nounou|noynoy" "olympos|olympou|olympoy|tachini|tahini|taxini" "karamolegk|paxamas|paximadia" "mirand|papadopoul" "lor-|l-or|espresso-stigm|stigmiaios" "dimello.*mezzo|mezzo" "delta.*gala|delta-gala|gala-ypsilis" "fitness-mpares|mpares|nestle-fitness" "green-cola" "babycare-moromantila-sensitive" "lion.*400"; do echo "-- $k"; grep -iE -- "$k" prod.txt | head -12; done
+          for s in nestle-lion-dimitriaka-karamela-sokolata-400-gr dimello-kafes-espresso-mezzo-alesmenos-250-gr noynou-family-gala-ypsilis-pasteriosis-elafry-15-15-lt noynou-family-gala-ypsilis-pasteriosis-plires-36-15-lt; do
+            echo "=== $s"
+            curl -sL -m 30 -A "$UA" "https://xalkiadakis.gr/product/$s" -o p.html -w "code=%{http_code}\n"
+            python3 - <<'PY'
+          import re
+          h=open('p.html',encoding='utf-8',errors='ignore').read()
+          i=h.find('<h1')
+          seg=re.sub(r'\s+',' ',h[i:i+6000])
+          seg=re.sub(r'<(script|style)[^>]*>.*?</\1>','',seg)
+          for m in re.finditer(r'class="[^"]*(price|offer|sale|discount|old)[^"]*"[^>]*>([^<]{0,60})',seg):
+              print(m.group(0)[:160])
+          PY
+          done
