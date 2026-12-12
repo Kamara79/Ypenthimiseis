@@ -8,17 +8,17 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Πεδία Lidl και Χαλκιαδάκη
+      - name: Αναζήτηση στον Χαλκιαδάκη
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          echo "=== LIDL"
-          curl -sL -m 30 -A "$UA" "https://www.lidl-hellas.gr/q/api/search?q=%CE%B3%CE%AC%CE%BB%CE%B1&assortment=GR&locale=el_GR&version=v2.0.0&fetchsize=2" | python3 -c "
-          import json,sys; d=json.load(sys.stdin); print(json.dumps(d['items'][0],ensure_ascii=False)[:1800])"
-          echo "=== LIDL numFound for empty/wildcard"
-          curl -sL -m 30 -A "$UA" "https://www.lidl-hellas.gr/q/api/search?q=*&assortment=GR&locale=el_GR&version=v2.0.0&fetchsize=1" | python3 -c "
-          import json,sys; d=json.load(sys.stdin); print(d.get('numFound'))"
-          echo "=== XAL sitemap sample"
-          curl -sL -m 30 -A "$UA" https://www.xalkiadakis.gr/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed -n '1p;200p;1000p;3000p'
-          echo "=== XAL filladio first product block"
-          curl -sL -m 30 -A "$UA" https://www.xalkiadakis.gr/filladio | python3 -c "
-          import sys,re; h=sys.stdin.read(); i=h.find('sale-price'); print(re.sub(r'\s+',' ',h[max(0,i-1500):i+600]))"
+          for u in "https://xalkiadakis.gr/search?q=%CE%B3%CE%AC%CE%BB%CE%B1+%CE%B4%CE%B5%CE%BB%CF%84%CE%B1" "https://xalkiadakis.gr/search?term=%CE%B4%CE%B5%CE%BB%CF%84%CE%B1" "https://xalkiadakis.gr/products?search=%CE%B4%CE%B5%CE%BB%CF%84%CE%B1"; do
+            echo "=== $u"
+            curl -sL -m 30 -A "$UA" -o x.html -w "code=%{http_code} size=%{size_download}\n" "$u"
+            python3 - <<'PY'
+          import re
+          h=open('x.html',encoding='utf-8',errors='ignore').read()
+          t=re.findall(r'class="product-title"[^>]*title="([^"]+)"',h)
+          p=re.findall(r'<div class="price">\s*([0-9.,]+)',h)
+          print(len(t),t[:6],p[:6])
+          PY
+          done
