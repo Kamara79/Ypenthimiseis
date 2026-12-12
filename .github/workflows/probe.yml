@@ -1,0 +1,21 @@
+name: Probe πηγών τιμών (προσωρινό)
+on:
+  push:
+    branches: [claude/project-thread-i7gr1e]
+    paths: [.github/workflows/probe.yml]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Δοκιμή σάιτ αλυσίδων
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          t() { echo "=== $1"; curl -sL -m 30 -A "$UA" -o /tmp/o -w "code=%{http_code} size=%{size_download} type=%{content_type}\n" "$1"; head -c "${2:-300}" /tmp/o | tr '\n' ' '; echo; }
+          t https://www.ab.gr/sitemap.xml
+          t https://www.ab.gr/promotions 200
+          t https://www.masoutis.gr/promotion 200
+          t https://www.masoutis.gr/sitemap.xml
+          t "https://www.lidl-hellas.gr/q/api/search?q=%CE%B3%CE%AC%CE%BB%CE%B1&assortment=GR&locale=el_GR&version=v2.0.0&fetchsize=3" 500
+          t https://www.xalkiadakis.gr/filladio 200
+          t https://www.xalkiadakis.gr/sitemap.xml
